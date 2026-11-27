@@ -18,7 +18,7 @@ interface GitHubRelease {
   name: string;
 }
 
-type LookoutCheckState = "SUCCESS" | "FAILURE";
+type LookoutCheckState = "SUCCESS" | "FAILURE" | "UNKNOWN";
 
 interface LookoutCheckResult {
   description: string | null;
@@ -28,7 +28,7 @@ interface LookoutCheckResult {
 }
 
 interface LookoutFirewatch {
-  checks: Record<string, (LookoutCheckResult | null)[]>;
+  checks: Record<string, LookoutCheckResult[]>;
   degraded: boolean;
 }
 
@@ -274,10 +274,10 @@ function renderStateFragment(): string {
 
 const LOOKOUT_URL = "http://localhost:8081";
 
-const CHECK_STATE_SYMBOLS: Record<LookoutCheckState | "unknown", string> = {
+const CHECK_STATE_SYMBOLS: Record<LookoutCheckState, string> = {
   SUCCESS: "▮",
   FAILURE: "▯",
-  unknown: "•",
+  UNKNOWN: "•",
 };
 
 async function fetchLookoutStatus(): Promise<LookoutFirewatch> {
@@ -297,7 +297,7 @@ function renderTimelineRows(status: LookoutFirewatch): string {
     .map(([checkId, timeline]) => renderTemplate("lookout-timeline-row", {
       checkId: escapeHtml(checkId),
       timeline: timeline
-        .map((result) => CHECK_STATE_SYMBOLS[result?.state ?? "unknown"])
+        .map((result) => CHECK_STATE_SYMBOLS[result.state])
         .join(""),
     }))
     .join("");

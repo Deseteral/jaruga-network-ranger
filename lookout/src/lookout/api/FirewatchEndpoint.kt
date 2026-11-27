@@ -41,7 +41,7 @@ fun Routing.firewatchEndpoint(
         )
     }.describe {
         summary = "Get the current monitoring status."
-        description = "Returns the last successful probe time, check timelines (newest first), and active incidents. Null timeline entries represent unknown check states. The system is degraded when any incident is active."
+        description = "Returns the last successful probe time, check timelines (newest first), and active incidents. Timeline entries with the UNKNOWN state represent unknown check states. The system is degraded when any incident is active."
         responses {
             HttpStatusCode.OK {
                 description = "Current monitoring status."
@@ -54,7 +54,7 @@ fun Routing.firewatchEndpoint(
 @Serializable
 private data class FirewatchResponse(
     val lastSuccessfulProbeAt: Instant?,
-    val checks: Map<String, List<CheckResult?>>,
+    val checks: Map<String, List<CheckResult>>,
     val activeIncidents: Map<String, Incident>,
     val degraded: Boolean,
 )

@@ -18,12 +18,22 @@ data class CheckResult(
     enum class State {
         SUCCESS,
         FAILURE,
+        UNKNOWN,
     }
 
     @Serializable
     enum class Severity {
         MAJOR,
         MINOR,
+    }
+
+    companion object {
+        fun unknown(timestamp: Instant): CheckResult = CheckResult(
+            description = null,
+            state = State.UNKNOWN,
+            severity = Severity.MINOR,
+            timestamp = timestamp,
+        )
     }
 }
 
@@ -38,7 +48,7 @@ object SystemChecks {
         timestamp = timestamp,
         description = when (state) {
             CheckResult.State.FAILURE -> "Could not acquire system status update. All checks are in unknown state. Check Campground instance."
-            CheckResult.State.SUCCESS -> null
+            CheckResult.State.SUCCESS, CheckResult.State.UNKNOWN -> null
         },
     )
 }

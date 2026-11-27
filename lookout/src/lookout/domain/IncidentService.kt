@@ -8,6 +8,7 @@ import xyz.deseteral.jaruga.ranger.trail.domain.CheckId
 import xyz.deseteral.jaruga.ranger.trail.domain.CheckResult
 import xyz.deseteral.jaruga.ranger.trail.domain.CheckResult.State.FAILURE
 import xyz.deseteral.jaruga.ranger.trail.domain.CheckResult.State.SUCCESS
+import xyz.deseteral.jaruga.ranger.trail.domain.CheckResult.State.UNKNOWN
 import xyz.deseteral.jaruga.ranger.trail.domain.Incident
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Clock
@@ -29,7 +30,7 @@ class IncidentService(
 
     suspend fun reconcile(snapshot: TimelineService.Snapshot) {
         for ((checkId, checkResult) in snapshot.latest) {
-            when (checkResult?.state) {
+            when (checkResult.state) {
                 SUCCESS -> if (isIncidentOpenForCheck(checkId)) {
                     resolveIncident(checkId, checkResult.timestamp, checkResult.state, description = null)
                 }
@@ -38,7 +39,7 @@ class IncidentService(
                     openIncident(checkId, checkResult)
                 }
 
-                null -> continue
+                UNKNOWN -> continue
             }
         }
 

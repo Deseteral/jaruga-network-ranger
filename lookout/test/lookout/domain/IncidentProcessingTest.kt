@@ -18,6 +18,7 @@ import xyz.deseteral.jaruga.ranger.trail.domain.CheckResult
 import xyz.deseteral.jaruga.ranger.trail.domain.CheckResult.Severity.MAJOR
 import xyz.deseteral.jaruga.ranger.trail.domain.CheckResult.State.FAILURE
 import xyz.deseteral.jaruga.ranger.trail.domain.CheckResult.State.SUCCESS
+import xyz.deseteral.jaruga.ranger.trail.domain.CheckResult.State.UNKNOWN
 import xyz.deseteral.jaruga.ranger.trail.domain.Incident
 import xyz.deseteral.jaruga.ranger.trail.domain.SystemChecks.ALL_CHECKS_IN_UNKNOWN_STATE_CHECK_ID
 import xyz.deseteral.jaruga.ranger.trail.domain.SystemStatus
@@ -47,8 +48,8 @@ class IncidentProcessingTest : FunSpec(
                 // then
                 fixture.timelineService.getCheckTimelines()[CHECK_ID]?.toList() shouldBe listOf(
                     checkResult(SUCCESS, T1),
-                    null,
-                    null,
+                    checkResult(UNKNOWN, CLOCK_TIME),
+                    checkResult(UNKNOWN, CLOCK_TIME),
                 )
                 fixture.discord.notifications.shouldBeEmpty()
                 fixture.incidentCache.incidents.shouldBeEmpty()
@@ -105,7 +106,7 @@ class IncidentProcessingTest : FunSpec(
                 fixture.timelineService.getCheckTimelines()[CHECK_ID]?.toList() shouldBe listOf(
                     checkResult(SUCCESS, T2),
                     checkResult(FAILURE, T1),
-                    null,
+                    checkResult(UNKNOWN, CLOCK_TIME),
                 )
 
                 fixture.discord.notifications shouldHaveSize 2
@@ -259,7 +260,7 @@ class IncidentProcessingTest : FunSpec(
                 fixture.probeService.performSingleProbe()
 
                 // then
-                fixture.timelineService.getCheckResult(CHECK_ID) shouldBe null
+                fixture.timelineService.getCheckResult(CHECK_ID)?.state shouldBe UNKNOWN
                 fixture.timelineService.getCheckResult(ALL_CHECKS_IN_UNKNOWN_STATE_CHECK_ID)?.state shouldBe FAILURE
 
                 fixture.discord.notifications.single().also {
@@ -287,7 +288,7 @@ class IncidentProcessingTest : FunSpec(
                 // then
                 fixture.timelineService.getCheckTimelines()[CHECK_ID]?.toList() shouldBe listOf(
                     checkResult(SUCCESS, T2),
-                    null,
+                    checkResult(UNKNOWN, CLOCK_TIME),
                     checkResult(FAILURE, T1),
                 )
 

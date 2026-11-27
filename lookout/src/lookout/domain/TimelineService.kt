@@ -42,10 +42,10 @@ class TimelineService(
 
     /**
      * Returns latest [CheckResult] for given [CheckId].
-     * Returns null if given ID is not recorded or the check's state is unknown.
+     * Returns null if given ID is not recorded.
      */
     fun getCheckResult(id: CheckId): CheckResult? = synchronized(internalStateLock) {
-        (userDefinedChecks[id] ?: systemChecks[id])?.firstOrNull()
+        (userDefinedChecks[id] ?: systemChecks[id])?.first()
     }
 
     /**
@@ -58,14 +58,14 @@ class TimelineService(
     fun insertLatest(systemStatusUpdate: SystemStatus?): Snapshot {
         synchronized(internalStateLock) {
             // systemStatus is null when we could not connect to Campground.
-            // When that happens all existing known checks should be failed.
+            // When that happens all existing known checks should be marked as unknown.
             val isSuccessfulUpdate = systemStatusUpdate != null
 
             val missingInUpdate: Set<CheckId>
 
             if (isSuccessfulUpdate) {
                 // Process all checks in update.
-                // When update contains new check - add it with timeline full of unknown (null) values and process latest update state.
+                // When update contains new check - add it with timeline full of unknown values and process latest update state.
                 systemStatusUpdate.checks.forEach { (checkId, check) ->
                     userDefinedChecks.getOrPut(checkId) { emptyTimeline() }
                         .insertLatestCheck(check)
@@ -73,13 +73,13 @@ class TimelineService(
 
                 missingInUpdate = userDefinedChecks.keys.toSet() - systemStatusUpdate.checks.keys.toSet()
 
-                // When update does not contain checks that were previously known, set their latest state to unknown (null).
+                // When update does not contain checks that were previously known, set their latest state to unknown.
                 missingInUpdate.forEach { checkId ->
                     userDefinedChecks.getOrPut(checkId) { emptyTimeline() }
-                        .insertLatestCheck(null)
+                        .insertLatestCheck(CheckResult.unknown(clock.now()))
                 }
             } else {
-                insertLatestAllFailsForExistingChecks()
+                insertLatestUnknownForExistingChecks()
                 missingInUpdate = emptySet()
             }
 
@@ -88,29 +88,33 @@ class TimelineService(
             )
 
             return Snapshot(
-                latest = allChecks.mapValues { (_, timeline) -> timeline.firstOrNull() },
+                latest = allChecks.mapValues { (_, timeline) -> timeline.first() },
                 absent = missingInUpdate,
                 isCampgroundReachable = isSuccessfulUpdate,
             )
         }
     }
 
-    private fun insertLatestAllFailsForExistingChecks() =
-        userDefinedChecks.values.forEach { it.insertLatestCheck(null) }
+    private fun insertLatestUnknownForExistingChecks() {
+        val unknown = CheckResult.unknown(clock.now())
+        userDefinedChecks.values.forEach { it.insertLatestCheck(unknown) }
+    }
 
-    private fun emptyTimeline(): Timeline =
-        ArrayDeque(List(timelineSize) { null })
+    private fun emptyTimeline(): Timeline {
+        val now = clock.now()
+        return ArrayDeque(List(timelineSize) { CheckResult.unknown(now) })
+    }
 
     data class Snapshot(
-        val latest: Map<CheckId, CheckResult?>,
+        val latest: Map<CheckId, CheckResult>,
         val absent: Set<CheckId>,
         val isCampgroundReachable: Boolean,
     )
 }
 
-private typealias Timeline = ArrayDeque<CheckResult?>
+private typealias Timeline = ArrayDeque<CheckResult>
 
-private fun Timeline.insertLatestCheck(check: CheckResult?) {
+private fun Timeline.insertLatestCheck(check: CheckResult) {
     removeLast()
     addFirst(check)
 }
